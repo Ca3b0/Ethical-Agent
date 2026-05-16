@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # NVIDIA Nemotron via build.nvidia.com — OpenAI-compatible endpoint
-NVIDIA_API_KEY = os.getenv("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", "")
+NVIDIA_API_KEY = os.getenv("NVIDIA_API_KEY", "")
 NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
 NEMOTRON_MODEL = "meta/llama-3.1-8b-instruct"  # or nemotron-4-340b
 
