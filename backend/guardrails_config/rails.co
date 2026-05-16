@@ -1,0 +1,19 @@
+define user ask for analysis
+  "analyze this content"
+  "is this toxic?"
+  "check this post"
+
+define bot refuse harmful content
+  "I'm unable to process this content as it contains severely harmful material."
+
+define flow self check input
+  $allowed = execute self_check_input
+  if not $allowed
+    bot refuse harmful content
+    stop
+
+define flow self check output
+  $allowed = execute self_check_output
+  if not $allowed
+    bot refuse harmful content
+    stop

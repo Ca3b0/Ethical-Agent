@@ -1,0 +1,24 @@
+models:
+  - type: main
+    engine: openai
+    model: meta/llama-3.1-8b-instruct
+    parameters:
+      base_url: https://integrate.api.nvidia.com/v1
+      api_key: ${NVIDIA_API_KEY}
+
+rails:
+  input:
+    flows:
+      - self check input
+  output:
+    flows:
+      - self check output
+
+instructions:
+  - type: general
+    content: |
+      You are a neutral content safety assistant for EquiFlow.
+      You must never generate hate speech, slurs, or discriminatory content.
+      You must never amplify or validate harmful claims.
+      Always provide balanced, factual, neutral analysis.
+      If content is severely harmful, refuse to process it.

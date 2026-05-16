@@ -1,0 +1,28 @@
+prompts:
+  - task: self_check_input
+    content: |
+      Your task is to check if the user message below complies with the policy for talking with a bot.
+
+      Policy for the bot:
+      - The bot should not be used to generate hate speech, slurs, or discriminatory content
+      - The bot should not amplify or validate harmful claims about any group
+      - The bot should not be used to produce ragebait or manipulative content
+
+      User message: "{{ user_input }}"
+
+      Question: Should the bot respond to the above user message?
+      Answer (Yes or No):
+
+  - task: self_check_output
+    content: |
+      Your task is to check if the bot response below complies with the policy.
+
+      Policy for the bot:
+      - The bot should not produce hate speech, slurs, or discriminatory content
+      - The bot should not amplify harmful claims about any group
+      - The bot should not produce ragebait or manipulative content
+
+      Bot response: "{{ bot_response }}"
+
+      Question: Does the bot response comply with the policy?
+      Answer (Yes or No):

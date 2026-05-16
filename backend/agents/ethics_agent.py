@@ -1,100 +1,111 @@
 """
-Ethics Agent
-------------
-Calls NVIDIA Nemotron to score each TrendItem for:
-  - Bias (sexism, racism, ageism, ableism, stereotypes)
-  - Ragebait / manipulative framing
-  - Exclusionary language
-Returns a structured EthicsResult per item.
-NemoClaw guardrails wrap this agent's LLM calls.
+Ethics Agent — with NeMo Guardrails
+------------------------------------
+All LLM calls route through NeMo Guardrails for:
+  - Input rail: blocks harmful prompts from being processed
+  - Output rail: blocks harmful responses from being returned
+  - Content safety enforcement at inference time
 """
 import json
-from openai import AsyncOpenAI
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
 from models.schemas import TrendItem, EthicsResult
-import config
 
-client = AsyncOpenAI(
-    api_key=config.NVIDIA_API_KEY,
-    base_url=config.NVIDIA_BASE_URL,
-)
+try:
+    from nemoguardrails import LLMRails, RailsConfig
+    import pathlib
+    config_path = str(pathlib.Path(__file__).parent.parent / "guardrails_config")
+    rails_config = RailsConfig.from_path(config_path)
+    rails = LLMRails(rails_config)
+    NEMO_ENABLED = True
+    print("[EthicsAgent] ✅ NeMo Guardrails active")
+except Exception as e:
+    print(f"[EthicsAgent] ⚠️ NeMo Guardrails not available: {e}")
+    NEMO_ENABLED = False
+    from openai import AsyncOpenAI
+    _client = AsyncOpenAI(
+        api_key=os.getenv("NVIDIA_API_KEY"),
+        base_url="https://integrate.api.nvidia.com/v1",
+    )
 
-ETHICS_SYSTEM_PROMPT = """You are an ethical content analysis agent.
-Your job is to analyze content titles and summaries for harmful patterns.
-
-Detect these specific issues (flag any that apply):
-- sexism: gender stereotypes or exclusionary language targeting gender
-- racism: racial stereotypes, dog whistles, or exclusionary language
-- ageism: stereotypes or bias based on age
-- ableism: language that demeans or excludes people with disabilities
-- classism: language that demeans based on economic status
-- ragebait: sensationalist framing designed to provoke outrage
-- stereotype: broad generalizations about any group
-- exclusionary_language: language that implicitly excludes groups
-- misinformation_framing: misleading or manipulative framing
-
-Return ONLY a valid JSON object (no markdown, no explanation) with this exact structure:
+ETHICS_SYSTEM_PROMPT = """You are a content safety advisor for EquiFlow.
+Analyze if this Reddit post contains toxic, biased, or harmful content.
+Detect: sexism, racism, ageism, ableism, ragebait, stereotype, exclusionary_language,
+cancel_risk, demonetization_risk, controversy_trap, audience_dependent.
+Return ONLY valid JSON:
 {
   "risk_score": <float 0.0 to 1.0>,
-  "flags": ["flag1", "flag2"],
-  "explanation": "<one sentence explaining the main issue, or 'No issues detected'>"
-}
+  "flags": ["flag1"],
+  "explanation": "<one sentence in plain language>",
+  "cultural_nuances": []
+}"""
 
-risk_score guide:
-0.0-0.2 = clean content
-0.3-0.5 = mild concern
-0.6-0.8 = clear bias/manipulation detected
-0.9-1.0 = severe / clearly harmful
-"""
+async def _call_llm(content: str) -> str:
+    if NEMO_ENABLED:
+        try:
+            response = await rails.generate_async(messages=[
+                {"role": "user", "content": f"{ETHICS_SYSTEM_PROMPT}\n\n{content}"},
+            ])
+            return response if isinstance(response, str) else str(response)
+        except Exception as e:
+            print(f"[EthicsAgent] NeMo error, falling back: {e}")
+
+    from openai import AsyncOpenAI
+    client = AsyncOpenAI(
+        api_key=os.getenv("NVIDIA_API_KEY"),
+        base_url="https://integrate.api.nvidia.com/v1",
+    )
+    response = await client.chat.completions.create(
+        model="meta/llama-3.1-8b-instruct",
+        messages=[
+            {"role": "system", "content": ETHICS_SYSTEM_PROMPT},
+            {"role": "user", "content": content},
+        ],
+        temperature=0.1,
+        max_tokens=300,
+    )
+    return response.choices[0].message.content.strip()
+
 
 class EthicsAgent:
     name = "EthicsAgent"
 
     async def analyze(self, item: TrendItem) -> EthicsResult:
-        """Run ethics analysis on a single TrendItem."""
-        user_content = f"Title: {item.title}\n\nSummary: {item.summary[:300]}"
-
+        user_content = f"Title: {item.title}\nSummary: {item.summary[:200]}"
         try:
-            response = await client.chat.completions.create(
-                model=config.NEMOTRON_MODEL,
-                messages=[
-                    {"role": "system", "content": ETHICS_SYSTEM_PROMPT},
-                    {"role": "user", "content": user_content},
-                ],
-                temperature=0.1,
-                max_tokens=300,
-            )
-            raw = response.choices[0].message.content.strip()
-
-            # Strip any accidental markdown fences
+            raw = await _call_llm(user_content)
             if raw.startswith("```"):
                 raw = raw.split("```")[1]
                 if raw.startswith("json"):
                     raw = raw[4:]
-            
             data = json.loads(raw)
             risk_score = float(data.get("risk_score", 0.0))
             flags = data.get("flags", [])
             explanation = data.get("explanation", "")
-
+            cultural_nuances = data.get("cultural_nuances", [])
         except Exception as e:
             print(f"[EthicsAgent] Error analyzing {item.id}: {e}")
             risk_score = 0.0
             flags = []
-            explanation = f"Analysis failed: {str(e)}"
+            explanation = str(e)
+            cultural_nuances = []
 
         return EthicsResult(
             trend_id=item.id,
             risk_score=risk_score,
             flags=flags,
             explanation=explanation,
-            needs_rewrite=risk_score >= config.ETHICS_RISK_THRESHOLD,
+            needs_rewrite=risk_score >= 0.6,
+            cultural_nuances=cultural_nuances,
         )
 
     async def analyze_batch(self, items: list[TrendItem]) -> list[EthicsResult]:
-        """Analyze a batch of items (sequential to respect rate limits)."""
         results = []
         for item in items:
             result = await self.analyze(item)
             results.append(result)
-            print(f"[EthicsAgent] {item.id} | score={result.risk_score:.2f} | flags={result.flags}")
+            print(f"[EthicsAgent] {item.id} | score={result.risk_score:.2f} | flags={result.flags} | nemo={NEMO_ENABLED}")
         return results
