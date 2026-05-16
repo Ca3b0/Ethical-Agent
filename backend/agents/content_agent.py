@@ -10,7 +10,7 @@ For items flagged by the Ethics Agent, calls Nemotron to:
 import json
 from openai import AsyncOpenAI
 from models.schemas import TrendItem, EthicsResult, ContentResult
-import backend.config as config
+import config
 
 client = AsyncOpenAI(
     api_key=config.NVIDIA_API_KEY,

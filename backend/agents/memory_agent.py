@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from sqlalchemy import Column, Integer, String, Float, Text, DateTime, select
 from models.schemas import PipelineResult, MemoryEntry
-import backend.config as config
+import config
 
 
 engine = create_async_engine(config.DATABASE_URL, echo=False)

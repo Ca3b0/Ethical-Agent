@@ -3,7 +3,7 @@ import hashlib
 import httpx
 from datetime import datetime
 from models.schemas import TrendItem
-import backend.config as config
+import config
 
 
 async def fetch_reddit_trends(max_items: int = 5) -> list[TrendItem]:

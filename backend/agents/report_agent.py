@@ -9,7 +9,7 @@ from datetime import datetime
 from openai import AsyncOpenAI
 from models.schemas import ReportSummary, ContentResult
 from agents.memory_agent import MemoryAgent
-import backend.config as config
+import config
 
 client = AsyncOpenAI(
     api_key=config.NVIDIA_API_KEY,

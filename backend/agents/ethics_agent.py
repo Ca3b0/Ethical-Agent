@@ -11,7 +11,7 @@ NemoClaw guardrails wrap this agent's LLM calls.
 import json
 from openai import AsyncOpenAI
 from models.schemas import TrendItem, EthicsResult
-import backend.config as config
+import config
 
 client = AsyncOpenAI(
     api_key=config.NVIDIA_API_KEY,
