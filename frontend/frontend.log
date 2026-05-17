@@ -1,0 +1,11 @@
+nohup: ignoring input
+
+> ethos-agent-dashboard@1.0.0 dev
+> vite --host 0.0.0.0 --port 5173
+
+
+  VITE v5.4.21  ready in 180 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: http://10.138.5.96:5173/
+  ➜  Network: http://172.19.0.1:5173/

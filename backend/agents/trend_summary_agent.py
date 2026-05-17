@@ -1,9 +1,3 @@
-"""
-Trend Summary Agent
--------------------
-Summarizes harmful patterns appearing across Reddit trends.
-Answers: What narratives are spreading? What's the most toxic category today?
-"""
 import json
 import os
 from dotenv import load_dotenv
@@ -12,23 +6,19 @@ from collections import Counter
 
 load_dotenv()
 
-client = AsyncOpenAI(
-    api_key=os.getenv("NVIDIA_API_KEY"),
-    base_url="https://integrate.api.nvidia.com/v1",
-)
-
 class TrendSummaryAgent:
     name = "TrendSummaryAgent"
 
+    def _get_client(self):
+        return AsyncOpenAI(
+            api_key=os.getenv("NVIDIA_API_KEY"),
+            base_url="https://integrate.api.nvidia.com/v1",
+        )
+
     async def summarize(self, pipeline_results: list) -> dict:
-        """
-        Analyze all pipeline results and identify harmful narrative patterns.
-        Returns a structured summary of what harmful content is trending.
-        """
         if not pipeline_results:
             return {"summary": "No trends analyzed yet.", "patterns": [], "top_category": "N/A"}
 
-        # Aggregate flags
         all_flags = []
         toxic_titles = []
         actions = []
@@ -40,7 +30,6 @@ class TrendSummaryAgent:
             score = ethics.get("risk_score", 0)
             action = r.get("action", "show")
             actions.append(action)
-
             if score >= 0.4:
                 toxic_titles.append(r.get("trend", {}).get("title", ""))
 
@@ -49,18 +38,17 @@ class TrendSummaryAgent:
         top_flags = flag_counts.most_common(5)
         top_flag_names = [f[0] for f in top_flags]
 
-        # Ask Nemotron for a narrative summary
         narrative_prompt = (
             f"You are analyzing {len(pipeline_results)} trending Reddit posts.\n"
-            f"Most common harmful patterns detected: {', '.join(top_flag_names) if top_flag_names else 'none'}\n"
-            f"Posts flagged as toxic: {len(toxic_titles)}\n"
-            f"Sample toxic post titles:\n" +
+            f"Most common harmful patterns: {', '.join(top_flag_names) if top_flag_names else 'none'}\n"
+            f"Toxic posts: {len(toxic_titles)}\n"
+            f"Sample toxic titles:\n" +
             "\n".join(f"- {t}" for t in toxic_titles[:5]) +
-            "\n\nIn 2-3 sentences, describe what harmful narratives or patterns are "
-            "currently spreading on Reddit based on this data. Be factual and analytical, not alarmist."
+            "\n\nIn 2-3 sentences, describe what harmful narratives are spreading on Reddit. Be factual and analytical."
         )
 
         try:
+            client = self._get_client()
             response = await client.chat.completions.create(
                 model="meta/llama-3.1-8b-instruct",
                 messages=[{"role": "user", "content": narrative_prompt}],

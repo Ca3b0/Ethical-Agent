@@ -1,0 +1,18 @@
+nohup: ignoring input
+/home/ubuntu/.local/lib/python3.10/site-packages/nemoguardrails/llm/models/langchain_initializer.py:275: LangChainDeprecationWarning: The class `ChatOpenAI` was deprecated in LangChain 0.0.10 and will be removed in 1.0. An updated version of the class exists in the `langchain-openai package and should be used instead. To use it run `pip install -U `langchain-openai` and import as `from `langchain_openai import ChatOpenAI``.
+  return provider_cls(**kwargs)
+INFO:     Started server process [364289]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+[EthicsAgent] ✅ NeMo Guardrails active
+[MemoryAgent] Database initialized
+[Orchestrator] EquiFlow initialized ✓
+[App] EquiFlow started ✓
+INFO:     127.0.0.1:58604 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     98.42.72.103:50487 - "GET /api/preferences HTTP/1.1" 200 OK
+INFO:     98.42.72.103:50486 - "GET /api/history?limit=30 HTTP/1.1" 200 OK
+INFO:     98.42.72.103:50488 - "GET /api/report HTTP/1.1" 200 OK
+INFO:     98.42.72.103:50487 - "GET /api/preferences HTTP/1.1" 200 OK
+INFO:     98.42.72.103:50488 - "GET /api/report HTTP/1.1" 200 OK
+INFO:     98.42.72.103:50486 - "GET /api/history?limit=30 HTTP/1.1" 200 OK

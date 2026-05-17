@@ -1,16 +1,10 @@
 import json
-from openai import AsyncOpenAI
-from dotenv import load_dotenv
 import os
-
-load_dotenv()
-
+from dotenv import load_dotenv
+from openai import AsyncOpenAI
 from models.schemas import TrendItem, EthicsResult, ContentResult
 
-client = AsyncOpenAI(
-    api_key=os.getenv("NVIDIA_API_KEY"),
-    base_url="https://integrate.api.nvidia.com/v1",
-)
+load_dotenv()
 
 REWRITE_PROMPT = """You are a content strategist. A trend has been flagged for brand safety issues.
 Give the creator a safer angle and ready-to-post content.
@@ -38,7 +32,14 @@ Return ONLY valid JSON:
 class ContentAgent:
     name = "ContentAgent"
 
+    def _get_client(self):
+        return AsyncOpenAI(
+            api_key=os.getenv("NVIDIA_API_KEY"),
+            base_url="https://integrate.api.nvidia.com/v1",
+        )
+
     async def generate(self, item: TrendItem, ethics: EthicsResult) -> ContentResult:
+        client = self._get_client()
         system_prompt = REWRITE_PROMPT if ethics.needs_rewrite else OPTIMIZE_PROMPT
         user_content = (
             f"Trend: {item.title}\n"
