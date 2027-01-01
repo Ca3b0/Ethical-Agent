@@ -3,7 +3,7 @@
 **Understand what's trending. Without the hate.**
 
 > Built with NVIDIA Nemotron · Secured by NemoClaw · NVIDIA x ASUS Hackathon 2026
-
+//the previous API keys in older commits have been disabled
 ---
 
 ## The Problem
